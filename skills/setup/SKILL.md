@@ -28,12 +28,17 @@ One AskUserQuestion call:
 1. **Repos** (multi-select): "Which repos may Moonlight work on?" Offer up to four: repos from the arguments, this folder's GitHub remote, then recently pushed, unarchived repos from `gh repo list`. Add a "None for now" option if you have fewer than two. The user can type more; writing and research tasks need no repo.
 2. **Sleep window**: "When are you usually asleep? Moonlight runs only then." Options: 23:00–07:00 (Recommended), 00:00–08:00, 22:00–06:00.
 3. **Usage credits**: "Is extra usage (usage credits) off at claude.ai/settings/usage? If it's on, a run that uses up your limit keeps going on paid overage." Options: It's off (Recommended) / I'll turn it off now / Keep it on, I accept overage charges.
-4. **Status line** (skip if `MOON_DIR/usage.json` holds a reading under a day old, as in step 3.2): "Show weekly usage in your status line? This lets Moonlight read your reset time. An existing status line keeps working." Options: Yes (Recommended) / No, I'll type my reset time.
+4. **Status line** (skip if `statusLine` in `CFG/settings.json` already runs `MOON_DIR/statusline.sh`): "Show weekly usage in your terminal status line? It also warns you when your reset moves, or when a quiet week is worth an extra run. An existing status line keeps working." Options: Yes (Recommended) / No.
 
 ## 3. Find the timezone and weekly reset
 
-1. Timezone, as an IANA name like `America/New_York`: macOS `readlink /etc/localtime`; Linux `timedatectl show -p Timezone --value`; Windows `powershell -NoProfile -Command "[TimeZoneInfo]::Local.Id"`, mapped from the Windows name to IANA.
-2. Reset time: if `MOON_DIR/usage.json` already exists and its `saved_at` is under a day old, read `rate_limits.seven_day.resets_at` from it and convert it as step 7 of `SKILL_DIR/statusline-install.md` does. An older reading means the status line stopped refreshing it, so treat it as missing: a stale `resets_at` still looks right after the reset has moved. Otherwise, if the user chose the status line, follow that file, which ends with the reset as a weekday and time. Only if neither produces one, ask the user for the weekly reset shown by `/usage` or at claude.ai/settings/usage.
+1. Ask Claude Code for both:
+
+       echo "/usage" | "${CLAUDE_CODE_EXECPATH:-claude}" -p --setting-sources project --strict-mcp-config --no-session-persistence
+
+   It's free, and works in VS Code too. Keep `/usage` on stdin: as an argument, Git Bash turns it into a file path. The line `Current week (all models): 15% used · day 3 of 7 · resets Dec 17, 11am (America/New_York)` gives the reset's date and local time, and the timezone as an IANA name.
+2. If there's no such line, take the timezone from the system: macOS `readlink /etc/localtime`; Linux `timedatectl show -p Timezone --value`; Windows `powershell -NoProfile -Command "[TimeZoneInfo]::Local.Id"`, mapped from the Windows name to IANA. Ask the user for the weekly reset shown at claude.ai/settings/usage.
+3. If the user chose the status line, install it by following `SKILL_DIR/statusline-install.md`.
 
 ## 4. Plan the runs
 
@@ -42,7 +47,7 @@ Sleep windows repeat daily. With weekly reset `R` and sleep window `S`–`E`:
 2. **Stop time**: whichever is earlier, `E` or 20 minutes before `R`.
 3. **Runs**: one at `S`, and a second at `S` + 5 h 15 min if that's at least an hour before the stop time. The second run gets a fresh 5-hour usage window; the extra 15 minutes clear the first window's end.
 4. **Awake gap**: if the reset comes more than 12 hours after the stop time, tell the user the runs will spend usage they could still use themselves that day, so they can pick a different night in step 5.
-5. **UTC**: `R` is a fixed UTC moment that recurs weekly, so convert it to UTC once and derive `reset_utc` and `stop_at_utc` from it. `weekly_reset`, `stop_at` and `runs` are local labels for the user, re-rendered after a clock change; nothing times a run off them.
+5. **UTC**: `R` is a fixed UTC moment that recurs weekly, so convert it to UTC once and derive `reset_utc` and `stop_at_utc` from it. Convert through Unix time, without `TZ=`, which Git Bash ignores: `date -u -d "@$(date -d '2026-12-17 11:00' +%s)" '+%a %H:%M'` on Linux and Git Bash, `date -u -r "$(date -j -f '%F %H:%M' '2026-12-17 11:00' +%s)" '+%a %H:%M'` on macOS. `weekly_reset`, `stop_at` and `runs` are local labels for the user, re-rendered after a clock change; nothing times a run off them.
 
 Check your plan against these (sleep 23:00–07:00):
 
@@ -77,11 +82,9 @@ Show the plan, then ask with AskUserQuestion (Create it / Change something):
 
 To reuse an existing queue repo instead, clone it into `MOON_DIR/queue` and update its `moonlight.json` with the new plan, keeping `next_id`. Add `CLAUDE.md` if it has none.
 
-For either path, write `MOON_DIR/config.json` now in the shape step 8 gives, before waiting for GitHub App access or creating routines. Use `routines: []` for a first install; on reconfiguration, keep the existing routine entries until each one is updated. Record the queue and status line state so `/moonlight:uninstall` can recover if setup stops here.
+For either path, write `MOON_DIR/config.json` now in the shape step 8 gives, before creating routines. Use `routines: []` for a first install; on reconfiguration, keep the existing routine entries until each one is updated. Record the queue and status line state so `/moonlight:uninstall` can recover if setup stops here.
 
-Make the repo visible to Claude: step 7's routines use it as a source, and a source the user's Claude GitHub App installation doesn't cover makes routine creation fail with a 403. If the app is installed for **All repositories**, it already covers it. Otherwise ask the user to add `moonlight-queue`, plus each repo from step 2, at https://github.com/settings/installations → Claude → Configure, and wait for them to confirm.
-
-This step is done when `claude/queue` is the default branch on GitHub, holds all five files, is covered by the user's Claude GitHub App installation, and the local config is saved.
+This step is done when `claude/queue` is the default branch on GitHub, holds all five files, and the local config is saved.
 
 ## 7. Create the routines
 
@@ -97,7 +100,11 @@ Invoke the built-in `schedule` skill with the Skill tool, passing everything bel
 
 As soon as each routine is created or updated, save its name, ID and URL in `MOON_DIR/config.json`, before attempting the next routine. Update its entry without dropping other routine IDs. This also applies to routines created through the web form: record each one as the user confirms it, so uninstall can switch it off even if setup stops before the next one.
 
-If creating a routine fails with a 403 whose `sub_reason` is `repo_access_denied` ("You don't have access to a repository this routine uses"), the Claude GitHub App is installed but doesn't cover every source. The error doesn't say which one, so have the user add all of them — the queue repo and each repo from step 2 — at https://github.com/settings/installations → Claude → Configure, then retry. Only when the app isn't installed at all, or the schedule skill reports no GitHub access, ask the user to run `/web-setup` or install it (https://github.com/apps/claude), then retry. If it isn't available or needs a claude.ai login (Claude Code signed in with an API key), use the web form instead: save the prompt to `MOON_DIR/routine-prompt.md`, copy it to the clipboard (`pbcopy`, `clip.exe`, `wl-copy` or `xclip`), open https://claude.ai/code/routines, give the user the settings above as form values, and wait for them to confirm.
+Don't ask about GitHub access beforehand: try, and act only if it's refused. A 403 whose `sub_reason` is `repo_access_denied` ("You don't have access to a repository this routine uses") means Claude can't reach at least one of the repos, without saying which:
+- If the user has the Claude GitHub App, have them add the queue repo and each repo from step 2 at https://github.com/settings/installations → Claude → Configure, then retry.
+- If they don't, or the schedule skill reports no GitHub access, have them run `/web-setup` or install the app (https://github.com/apps/claude), then retry.
+
+If the schedule skill isn't available or needs a claude.ai login (Claude Code signed in with an API key), use the web form instead: save the prompt to `MOON_DIR/routine-prompt.md`, copy it to the clipboard (`pbcopy`, `clip.exe`, `wl-copy` or `xclip`), open https://claude.ai/code/routines, give the user the settings above as form values, and wait for them to confirm.
 
 This step is done when every routine exists and you have its ID and URL (`https://claude.ai/code/routines/<ID>`).
 

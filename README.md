@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-7C5CFF">
+  <img alt="Version 0.2.1" src="https://img.shields.io/badge/version-0.2.1-7C5CFF">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2EA043">
   <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-E3B341">
 </p>
@@ -47,7 +47,7 @@ Runs happen in the cloud, so your computer can be off. [Local mode](#local-mode)
 
 Then run `/moonlight:setup`. It asks four questions (which repos, when you sleep, whether usage credits are off, whether to show usage in your status line) and does the rest:
 
-1. Reads your weekly reset time from your status line's usage data, or asks you.
+1. Reads your weekly reset time from Claude Code, or asks you.
 2. Plans the runs inside your sleep window on the last night before the reset.
 3. Creates a private queue repo, `<you>/moonlight-queue`.
 4. Schedules the runs as cloud routines.
@@ -119,7 +119,7 @@ These tasks are marked `where: local`. Cloud runs skip them, and a scheduled tas
 - A Pro, Max, Team or Enterprise plan with cloud routines.
 - A GitHub account with cloud access to your repos (run `/web-setup` once).
 - git. The GitHub CLI (`gh`) is optional; with it, setup creates the queue repo for you.
-- For automatic reset detection: a Pro or Max plan, on macOS, Linux, or Windows with Git Bash. Otherwise you type your reset time once.
+- On Windows, Git Bash for the status line.
 - For local mode: the Claude Desktop app.
 
 ## FAQ
@@ -136,7 +136,7 @@ These tasks are marked `where: local`. Cloud runs skip them, and a scheduled tas
 
 - The routine prompt, [`routine-prompt.md`](skills/setup/templates/routine-prompt.md), is the same for everyone. Your settings live in `moonlight.json` in your queue repo.
 - Each run checks the clock against its stop time and exits unless it's the last night. It resumes unfinished work, then takes tasks top to bottom, pushing after every step so a usage limit never loses work.
-- The status line script saves only the rate-limit numbers, then hands off to your existing status line if you have one.
+- The status line script only reads the usage numbers Claude Code gives it, then hands off to your existing status line if you have one.
 
 ## License
 

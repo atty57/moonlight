@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Moonlight status line for Claude Code.
-# Claude Code sends usage data (rate_limits) only to status line commands. This script
-# saves that object to moonlight/usage.json for /moonlight:setup and /moonlight:status,
-# then runs your previous status line command if you had one, or prints a short usage line.
+# Runs your previous status line command if you had one, or prints a short usage line, and
+# adds a warning when the weekly reset has moved or the week is worth an extra run.
 
 moon_dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/moonlight"
 input=$(cat)
@@ -10,13 +9,6 @@ flat=$(printf '%s' "$input" | tr -d '\r\n')
 
 # The rate_limits object, including its one level of nested windows.
 limits=$(printf '%s' "$flat" | grep -Eo '"rate_limits"[[:space:]]*:[[:space:]]*\{([^{}]|\{[^{}]*\})*\}' | head -n 1)
-case "$limits" in
-  *'"seven_day"'*)
-    mkdir -p "$moon_dir" 2>/dev/null &&
-      printf '{%s,"saved_at":%s}\n' "$limits" "$(date +%s)" >"$moon_dir/usage.json.tmp" 2>/dev/null &&
-      mv -f "$moon_dir/usage.json.tmp" "$moon_dir/usage.json" 2>/dev/null
-    ;;
-esac
 
 window() { printf '%s' "$limits" | grep -Eo "\"$1\"[[:space:]]*:[[:space:]]*\\{[^{}]*\\}" | head -n 1; }
 number() { printf '%s' "$1" | grep -Eo "\"$2\"[[:space:]]*:[[:space:]]*[0-9.]+" | head -n 1 | grep -Eo '[0-9.]+$'; }
