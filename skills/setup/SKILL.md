@@ -17,7 +17,7 @@ Paths used below; resolve each to an absolute path once, with the shell:
 ## 1. Check what exists
 
 1. `git --version` must succeed. `gh auth status` tells you whether you can create the GitHub repo yourself in step 6 or the user creates it in the browser.
-2. If `MOON_DIR/config.json` exists, compare its `routines` with its `runs`:
+2. If `MOON_DIR/config.json` exists, compare its `routines` (not counting `Moonlight (extra)`) with its `runs`:
    - Fewer routines than runs: an earlier setup stopped partway. Tell the user, show the saved plan, and resume: confirm it (step 5), check what step 6 left undone, then create only the missing routines (step 7).
    - Otherwise Moonlight is already set up on this machine: show the current plan, ask what to change, and redo only the steps that change.
 3. If the user's GitHub account already has a `moonlight-queue` repo with a `moonlight.json` (set up from another machine), reuse it in step 6.
@@ -71,17 +71,17 @@ Show the plan, then ask with AskUserQuestion (Create it / Change something):
 
 1. Get the GitHub login from `gh api user --jq .login`, or ask.
 2. Create an **empty** private repo: `gh repo create <login>/moonlight-queue --private --description "Moonlight task queue"`, with no README. Without `gh`, ask the user to create it at https://github.com/new?name=moonlight-queue&visibility=private with "Add a README" unticked, and wait until they confirm.
-3. Build it in `MOON_DIR/queue`: `git init -b claude/queue`; copy `QUEUE.md`, `README.md` and `NIGHTLY_LOG.md` from `SKILL_DIR/templates/`; add an empty `outputs/.gitkeep`; write `moonlight.json` in the shape of `SKILL_DIR/templates/moonlight.json` with the real `timezone`, `weekly_reset`, `stop_at` and `runs`, `reset_utc` and `stop_at_utc` (the reset and stop time converted to UTC, as for the crons in step 7), and `next_id: 1`. The routine reads only `stop_at_utc`, so it never depends on the cloud machine's timezone data.
+3. Build it in `MOON_DIR/queue`: `git init -b claude/queue`; copy `QUEUE.md`, `README.md` and `NIGHTLY_LOG.md` from `SKILL_DIR/templates/`, and `queue-CLAUDE.md` from there as `CLAUDE.md`; add an empty `outputs/.gitkeep`; write `moonlight.json` in the shape of `SKILL_DIR/templates/moonlight.json` with the real `timezone`, `weekly_reset`, `stop_at` and `runs`, `reset_utc` and `stop_at_utc` (the reset and stop time converted to UTC, as for the crons in step 7), and `next_id: 1`. The routine reads only `stop_at_utc`, so it never depends on the cloud machine's timezone data.
 4. Commit, add the remote (SSH if the user's other clones use SSH, HTTPS otherwise), and `git push -u origin claude/queue`.
 5. The first branch pushed to an empty repo becomes its default. Confirm with `gh repo view <repo> --json defaultBranchRef`; if it isn't `claude/queue`, run `gh repo edit <repo> --default-branch claude/queue`. The queue lives on a `claude/` branch because cloud routines can always push to those.
 
-To reuse an existing queue repo instead, clone it into `MOON_DIR/queue` and update its `moonlight.json` with the new plan, keeping `next_id`.
+To reuse an existing queue repo instead, clone it into `MOON_DIR/queue` and update its `moonlight.json` with the new plan, keeping `next_id`. Add `CLAUDE.md` if it has none.
 
 For either path, write `MOON_DIR/config.json` now in the shape step 8 gives, before waiting for GitHub App access or creating routines. Use `routines: []` for a first install; on reconfiguration, keep the existing routine entries until each one is updated. Record the queue and status line state so `/moonlight:uninstall` can recover if setup stops here.
 
 Make the repo visible to Claude: step 7's routines use it as a source, and a source the user's Claude GitHub App installation doesn't cover makes routine creation fail with a 403. If the app is installed for **All repositories**, it already covers it. Otherwise ask the user to add `moonlight-queue`, plus each repo from step 2, at https://github.com/settings/installations → Claude → Configure, and wait for them to confirm.
 
-This step is done when `claude/queue` is the default branch on GitHub, holds all four files, is covered by the user's Claude GitHub App installation, and the local config is saved.
+This step is done when `claude/queue` is the default branch on GitHub, holds all five files, is covered by the user's Claude GitHub App installation, and the local config is saved.
 
 ## 7. Create the routines
 
@@ -103,7 +103,7 @@ This step is done when every routine exists and you have its ID and URL (`https:
 
 ## 8. Save and smoke-test
 
-1. Check that `MOON_DIR/config.json`, saved in step 6 and updated after each routine in step 7, matches the final plan and includes every routine. The whole file:
+1. Check that `MOON_DIR/config.json`, saved in step 6 and updated after each routine in step 7, matches the final plan and includes every routine. If it has a `local` entry and the runs moved, have the user move the `moonlight-local` tasks in Claude Desktop to match. The whole file (`/moonlight:extra` and `/moonlight:local` add keys of their own; keep them):
 
        {"queue_repo": "<login>/moonlight-queue", "queue_dir": "<MOON_DIR>/queue", "timezone": "America/New_York",
         "weekly_reset": "Thu 09:00", "reset_utc": "Thu 13:00", "stop_at": "Thu 07:00", "runs": ["Wed 23:00", "Thu 04:15"],
@@ -117,8 +117,10 @@ This step is done when every routine exists and you have its ID and URL (`https:
 
 Tell the user, in a few lines:
 - the next run's date and time;
-- add tasks with `/moonlight:add <task>`, or by editing `QUEUE.md` on GitHub;
-- results arrive as draft PRs (code) and files in `outputs/` (writing), summarized in `NIGHTLY_LOG.md`, and `/moonlight:status` shows them;
+- add tasks with `/moonlight:add <task>`, or from a phone: open `https://claude.ai/code/new?repo=<login>/moonlight-queue&branch=claude%2Fqueue&q=Add%20a%20task%3A%20` (give them the real link to bookmark) and say what to do;
+- results arrive as draft PRs (code) and files in `outputs/` (notes, documents, spreadsheets, email drafts), summarized in `NIGHTLY_LOG.md`, and `/moonlight:status` shows them;
 - **Run now** with the text `force` works the queue for up to 2 hours on any day;
+- when a week is on pace to leave a lot unused, the status line suggests `/moonlight:extra`, which adds a run that night;
+- `/moonlight:local` adds runs on this computer, for tasks that need its GPU or files;
 - `/moonlight:uninstall` turns it off;
 - only if they explicitly kept usage credits on, remind them that a run which uses up the weekly limit carries on at overage rates; omit this reminder when they confirmed credits are off.

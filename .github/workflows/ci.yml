@@ -17,8 +17,8 @@ jobs:
       - name: JSON files parse
         run: jq empty .claude-plugin/*.json skills/setup/templates/*.json tests/*.json
 
-      - name: Status line script passes shellcheck
-        run: shellcheck skills/setup/scripts/statusline.sh
+      - name: Shell scripts pass shellcheck
+        run: shellcheck skills/setup/scripts/statusline.sh tests/extra-run-hint.sh
 
       # tests/statusline-input.json is a sample of what Claude Code sends a status line command.
       - name: Status line saves usage data
@@ -105,3 +105,8 @@ jobs:
           printf '%s' 'jq -r .model.display_name' > "$CLAUDE_CONFIG_DIR/moonlight/chain"
           plan "Mon 01:00" && loud
           test "$(line)" = "Test Model ⚠ reset moved, run /moonlight:status"
+
+      - name: Status line suggests an extra run only when a lot of usage will go unused
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/extra-run
+        run: bash tests/extra-run-hint.sh

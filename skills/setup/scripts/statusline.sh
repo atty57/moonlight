@@ -37,13 +37,19 @@ label_minutes() {
 
 week_window=$(window seven_day)
 reset=$(number "$week_window" resets_at)
+week=$(number "$week_window" used_percentage)
+
+# A string value from config.json, or nothing.
+config() {
+  grep -Eo "\"$1\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" "$moon_dir/config.json" 2>/dev/null |
+    head -n 1 | sed -E 's/.*"([^"]*)"$/\1/'
+}
 
 # A moved weekly reset otherwise goes unnoticed until someone runs /moonlight:status,
 # while the runs keep firing on the old night and spend the start of the next week.
 # Compare the reset Claude Code reports with the one setup planned for, both in UTC.
 warn=""
-planned=$(grep -Eo '"reset_utc"[[:space:]]*:[[:space:]]*"[^"]*"' "$moon_dir/config.json" 2>/dev/null |
-  head -n 1 | sed -E 's/.*"([^"]*)"$/\1/')
+planned=$(config reset_utc)
 if [ -n "$planned" ] && [ -n "$reset" ]; then
   actual=$(date -u -d "@$reset" '+%a %H:%M' 2>/dev/null || date -u -r "$reset" '+%a %H:%M' 2>/dev/null)
   seen=$(label_minutes "$actual") || seen=""
@@ -54,6 +60,22 @@ if [ -n "$planned" ] && [ -n "$reset" ]; then
     [ "$apart" -gt 5040 ] && apart=$(( 10080 - apart ))
     if [ "$apart" -gt 30 ]; then
       warn=" ⚠ reset moved, run /moonlight:status"
+    fi
+  fi
+fi
+
+# A cloud run can't see how much usage is left, so point at /moonlight:extra from here when
+# the week is on pace to leave a lot unused. Only in the second half of the week, when the
+# pace means something; not in the last 36 hours, which the regular runs cover; and not if
+# an extra run is already scheduled or nothing is queued.
+# ponytail: a straight-line projection. Weigh weekdays differently if it suggests runs too often.
+if [ -z "$warn" ] && [ -n "$planned" ] && [ -n "$reset" ] && [ -n "$week" ]; then
+  left=$(( ${reset%.*} - $(date +%s) ))
+  if [ "$left" -gt 129600 ] && [ "$left" -lt 302400 ]; then
+    pace=$(( ${week%.*} * 604800 / (604800 - left) ))
+    if [ "$pace" -lt 60 ] && [[ ! "$(config extra_until_utc)" > "$(date -u '+%Y-%m-%d %H:%M')" ]] &&
+      sed '/<!--/,/-->/d' "$moon_dir/queue/QUEUE.md" 2>/dev/null | grep -q '^- status: todo'; then
+      warn=" · on pace for ${pace}% this week, run /moonlight:extra"
     fi
   fi
 fi
@@ -69,7 +91,6 @@ fi
 # Otherwise: [Model] 5h 12% · 7d 41% · resets Thu 09:00
 model=$(printf '%s' "$flat" | grep -Eo '"display_name"[[:space:]]*:[[:space:]]*"[^"]*"' | head -n 1 | sed -E 's/.*"([^"]*)"$/\1/')
 five=$(number "$(window five_hour)" used_percentage)
-week=$(number "$week_window" used_percentage)
 
 line="[${model:-Claude}]"
 [ -n "$five" ] && line="$line 5h $(LC_ALL=C printf '%.0f' "$five")%"
