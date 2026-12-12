@@ -25,7 +25,7 @@ Tasks are `## <ID>: <title>` headings in `QUEUE.md`, each followed by `- <field>
 2. Set `status: wip since <YYYY-MM-DD HH:MM UTC>` and checkpoint the queue.
 3. Work on branch `claude/moonlight-<ID>`: if it exists on origin, check it out and continue from its last commit; otherwise create it from the default branch.
 4. Work until `done when` holds. Learn how the project builds, tests and lints from its README, CLAUDE.md, CI config and package manifests, and run those checks. Keep changes inside the task's scope, and checkpoint the branch after each step that works.
-5. Open a draft pull request titled `[moonlight] <ID>: <title>` that says what changed, how you verified it, and any open questions; if this branch already has an open PR, update it. If this session can't open PRs, use the compare link `https://github.com/<owner>/<name>/compare/<default-branch>...claude/moonlight-<ID>?expand=1`.
+5. Open a draft pull request titled `[moonlight] <ID>: <title>` that says what changed, how you verified it, and any open questions; if this branch already has an open PR, update it. Cloud sessions block `gh pr`, so use the session's GitHub tools or `gh api repos/<owner>/<name>/pulls` with `draft=true`. If neither can open a PR, use the compare link `https://github.com/<owner>/<name>/compare/<default-branch>...claude/moonlight-<ID>?expand=1`.
 6. Set `status: pr <link>` and checkpoint the queue.
 
 ### Writing and research tasks (`repo: none`)

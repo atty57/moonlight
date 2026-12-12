@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-7C5CFF">
+  <img alt="Version 0.1.1" src="https://img.shields.io/badge/version-0.1.1-7C5CFF">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2EA043">
   <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-E3B341">
 </p>
@@ -84,8 +84,8 @@ Each task moves from `todo` to `wip` to `pr <link>` (or `done <file>`). If a tas
 ## Safety
 
 - **Turn off usage credits (extra usage) in your plan's usage settings.** With them on, a run that uses up your limit keeps going on paid overage.
-- Moonlight works on its own branches and only opens draft pull requests; it never merges. For a hard guarantee, protect your default branches on GitHub, since routines can't push to protected branches.
-- No connectors are attached, so a run can reach only git and the cloud environment's default network allowlist.
+- Moonlight works on its own branches and only opens draft pull requests; it never merges. For a hard guarantee, protect your default branches with a GitHub ruleset that has no bypass list. Runs push with your GitHub access, so a rule you can bypass doesn't stop them.
+- Setup attaches none of your connectors, so a run can reach only git and the cloud environment's default network allowlist. (Connectors an organization admin set up can still reach it.)
 - Every run is an ordinary session you can open and read afterwards.
 - Cloud routines are still a research preview, so check the nightly log after the first night.
 
@@ -102,7 +102,7 @@ Each task moves from `todo` to `wip` to `pr <link>` (or `done <file>`). If a tas
 
 **Why only the last night?** Earlier in the week you still need your usage yourself. By the last night, anything left is about to expire.
 
-**Can it touch my main branch?** It's instructed not to, and it only opens draft PRs. Branch protection makes that a hard rule.
+**Can it touch my main branch?** It's instructed not to, and it only opens draft PRs. A GitHub ruleset that you can't bypass yourself makes that a hard rule.
 
 **Is it only for code?** No. `repo: none` tasks cover research, writing and planning, and more kinds of output are on the roadmap.
 
