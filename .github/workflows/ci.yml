@@ -21,24 +21,21 @@ jobs:
         run: shellcheck skills/setup/scripts/statusline.sh tests/extra-run-hint.sh
 
       # tests/statusline-input.json is a sample of what Claude Code sends a status line command.
-      - name: Status line saves usage data
+      - name: Status line shows usage
         env:
           CLAUDE_CONFIG_DIR: ${{ runner.temp }}/with-limits
         run: |
           out=$(bash skills/setup/scripts/statusline.sh < tests/statusline-input.json)
           echo "$out"
-          jq -e '.rate_limits.seven_day.resets_at == 1790265600 and .rate_limits.five_hour.used_percentage == 12' \
-            "$CLAUDE_CONFIG_DIR/moonlight/usage.json"
-          grep -q '7d 41%' <<<"$out"
+          grep -q '5h 12% · 7d 41% · resets Thu 16:00' <<<"$out"
 
-      - name: Status line without usage data saves nothing
+      - name: Status line works without usage data
         env:
           CLAUDE_CONFIG_DIR: ${{ runner.temp }}/no-limits
         run: |
           out=$(jq 'del(.rate_limits)' tests/statusline-input.json | bash skills/setup/scripts/statusline.sh)
           echo "$out"
-          test -n "$out"
-          test ! -e "$CLAUDE_CONFIG_DIR/moonlight/usage.json"
+          test "$out" = "[Test Model]"
 
       - name: Status line hands its input to the previous status line
         env:
@@ -48,7 +45,6 @@ jobs:
           printf '%s' 'jq -r .model.display_name' > "$CLAUDE_CONFIG_DIR/moonlight/chain"
           out=$(bash skills/setup/scripts/statusline.sh < tests/statusline-input.json)
           test "$out" = "Test Model"
-          test -e "$CLAUDE_CONFIG_DIR/moonlight/usage.json"
 
       # The template is the shape setup copies, so its UTC times must stay in step
       # with its local ones. Which season the example assumes doesn't matter, only
