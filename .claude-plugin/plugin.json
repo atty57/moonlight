@@ -1,6 +1,6 @@
 {
   "name": "moonlight",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Give your leftover weekly AI usage a night job: on the last night before your limit resets, a cloud routine works through your task queue and leaves draft PRs.",
   "author": {
     "name": "Atharva Vichare",
