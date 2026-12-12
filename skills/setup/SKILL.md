@@ -17,7 +17,9 @@ Paths used below; resolve each to an absolute path once, with the shell:
 ## 1. Check what exists
 
 1. `git --version` must succeed. `gh auth status` tells you whether you can create the GitHub repo yourself in step 6 or the user creates it in the browser.
-2. If `MOON_DIR/config.json` exists, Moonlight is already set up on this machine: show the current plan from it, ask what to change, and redo only the steps that change.
+2. If `MOON_DIR/config.json` exists, compare its `routines` with its `runs`:
+   - Fewer routines than runs: an earlier setup stopped partway. Tell the user, show the saved plan, and resume: confirm it (step 5), check what step 6 left undone, then create only the missing routines (step 7).
+   - Otherwise Moonlight is already set up on this machine: show the current plan, ask what to change, and redo only the steps that change.
 3. If the user's GitHub account already has a `moonlight-queue` repo with a `moonlight.json` (set up from another machine), reuse it in step 6.
 
 ## 2. Ask everything at once
@@ -90,7 +92,7 @@ Invoke the built-in `schedule` skill with the Skill tool, passing everything bel
 - **Repositories**: the queue repo first, then each repo from step 2, as `https://github.com/owner/name` URLs.
 - **Model**: the one confirmed in step 5 (the schedule skill otherwise defaults to Sonnet).
 - **Allowed tools**: `Bash`, `Read`, `Write`, `Edit`, `Glob`, `Grep`, `WebSearch`, `WebFetch`.
-- **Connectors**: none; leave `mcp_connections` out. Moonlight needs only git.
+- **Connectors**: none, which the user agreed to in step 5. Send `"clear_mcp_connections": true` at the top level of the body, beside `name`: leaving `mcp_connections` out, or empty, attaches every connector on the user's account. Afterwards `get` the routine and check it lists no connectors. In the web form, remove each connector by hand.
 - **Environment**: the user's default cloud environment.
 
 As soon as each routine is created or updated, save its name, ID and URL in `MOON_DIR/config.json`, before attempting the next routine. Update its entry without dropping other routine IDs. This also applies to routines created through the web form: record each one as the user confirms it, so uninstall can switch it off even if setup stops before the next one.
