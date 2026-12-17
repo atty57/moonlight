@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.2.1" src="https://img.shields.io/badge/version-0.2.1-7C5CFF">
+  <img alt="Version 0.2.2" src="https://img.shields.io/badge/version-0.2.2-7C5CFF">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2EA043">
   <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-E3B341">
 </p>
