@@ -18,7 +18,10 @@ jobs:
         run: jq empty .claude-plugin/*.json skills/setup/templates/*.json tests/*.json
 
       - name: Shell scripts pass shellcheck
-        run: shellcheck skills/setup/scripts/statusline.sh tests/extra-run-hint.sh
+        run: shellcheck skills/setup/scripts/statusline.sh tests/extra-run-hint.sh tests/version-match.sh
+
+      - name: README version matches the plugin
+        run: bash tests/version-match.sh
 
       # tests/statusline-input.json is a sample of what Claude Code sends a status line command.
       - name: Status line shows usage
